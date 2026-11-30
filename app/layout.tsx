@@ -67,7 +67,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteHeader links={NAV_LINKS} name={SITE.name} tagline={SITE.tagline} />
         <main id="main">{children}</main>
         <SiteFooter />
-        <StratySupport email={SITE.email} services={SERVICES.map(({ name }) => ({ name }))} avatar={<StaticImage src={stratyAvatar} width={64} height={64} sizes="64px" variants={[{ src: stratyAvatar128.src, width: 128 }, { src: stratyAvatar.src, width: 192 }]} loading="eager" fetchPriority="low" alt="" />} />
+        <StratySupport email={SITE.email} services={SERVICES.map(({ name, slug }) => ({ name, slug }))} avatar={<StaticImage src={stratyAvatar} width={64} height={64} sizes="64px" variants={[{ src: stratyAvatar128.src, width: 128 }, { src: stratyAvatar.src, width: 192 }]} loading="eager" fetchPriority="low" alt="" />} />
         <RevealObserver />
       </body>
     </html>

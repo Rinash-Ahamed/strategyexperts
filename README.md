@@ -61,6 +61,8 @@ Below 1280px, navigation opens a compact frosted sheet beneath the header rather
 
 At widths up to 820px, Straty's floating launcher steps aside while the contact form is in or near the viewport and returns when the form is off-screen. This uses IntersectionObserver, without a scroll loop or per-frame React updates. The support dialog and enquiry flow remain unchanged.
 
+Straty's launcher uses a gentle CSS float and a hover/focus shimmer, with reduced-motion support and its float paused while the dialog is open. Service choices appear as compact tiles; a selected service becomes a compact conversation bubble. Opening Straty on a service route preselects that service only when no choice exists, so reopening preserves the visitor's draft. Opening focuses the close control instead of a text field to avoid summoning a mobile keyboard. Consent, SMTP submission and error feedback remain shared with the existing enquiry flow.
+
 Shared content wrappers and legal pages respect horizontal safe-area insets on notched devices. While Straty is open, VisualViewport events cap and reposition its scrollable panel when the on-screen keyboard reduces the visible area. Listeners are removed on close; pinch zoom and existing panel sizing remain unchanged. Chrome notch/viewport simulations are not a substitute for physical iPhone/iPad Safari keyboard testing.
 
 ## Configuration (.env.local - see .env.example)
