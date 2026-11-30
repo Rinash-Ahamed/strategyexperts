@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 import nodemailer from "nodemailer";
 import { enquiryHtml, enquiryText, validateEnquiry } from "@/lib/enquiry";
 import { SITE } from "@/lib/site";
@@ -32,6 +33,8 @@ function getTransport(user: string, pass: string) {
 function allow(key: string, limit: number, duration: number) {
   const now = Date.now();
   for (const [entry, value] of attempts) if (value.until <= now) attempts.delete(entry);
+  // Bound memory even when bots continually change their apparent identity.
+  if (!attempts.has(key) && attempts.size >= 1024) return false;
   const current = attempts.get(key) ?? { count: 0, until: now + duration };
   if (current.count >= limit) return false;
   current.count++;
@@ -47,6 +50,13 @@ export async function POST(request: Request) {
   const origin = request.headers.get("origin");
   if (!origin || ![new URL(request.url).origin, new URL(SITE.url).origin].includes(origin)) return failure("Please send your enquiry from this website.", 403);
   if (!request.headers.get("content-type")?.startsWith("application/json")) return failure("Invalid request format.", 415);
+  // Only trust Vercel's ingress-provided IP on Vercel. Forwarded headers on
+  // arbitrary self-hosted servers can be supplied by the visitor.
+  const ip = process.env.VERCEL === "1" ? request.headers.get("x-vercel-forwarded-for")?.trim() : undefined;
+  if (ip && isIP(ip)) {
+    const identity = createHash("sha256").update(ip).digest("hex");
+    if (!allow(`ip:${identity}`, 20, 15 * 60_000)) return failure("Too many requests. Please try again later.", 429);
+  }
   if (!allow("requests", 100, 15 * 60_000)) return failure("Too many requests. Please try again later.", 429);
 
   // Bound the actual stream as well as Content-Length; don't trust the header.

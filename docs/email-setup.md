@@ -21,6 +21,8 @@ The endpoint reuses a small SMTP connection pool within a warm process (up to tw
 
 ## Abuse controls and deployment limits
 
+On Vercel only (`VERCEL=1`), the endpoint uses Vercel's ingress-provided `x-vercel-forwarded-for` IP for an additional 20-request/15-minute limit per process. Only validated IPs are used, stored as hashes; raw IPs are not logged. Forwarded headers are not trusted on other hosts. The local limiter also caps its entry count. These controls supplement, rather than replace, shared edge protection.
+
 The endpoint checks origin, consent, honeypot, field lengths and email shape; caps the request stream at 16 KB; sends plain text to fixed recipients; and uses bounded SMTP timeouts. It does not echo SMTP errors or log enquiry contents. Missing credentials return an error, not a fake success.
 
 In-memory limits are **per process**, reset on restart, and are not a distributed spam solution. They allow 3 attempts per reply email per 15 minutes, 30 SMTP attempts per hour, and 100 POST requests per 15 minutes. Before exposing a busy/multi-instance deployment, configure shared per-IP rate limits at your hosting edge/WAF and consider a challenge if spam appears. Origin and honeypot checks alone do not stop bots. Gmail also has provider sending quotas and is intended here for low-volume enquiries.

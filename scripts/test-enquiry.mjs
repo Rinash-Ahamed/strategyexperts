@@ -41,6 +41,8 @@ test("branded HTML identifies both sources and escapes customer content", () => 
 test("route gates origin, payload, configuration, SMTP results and repeated requests", async () => {
   const originalUser = process.env.GMAIL_SMTP_USER;
   const originalPass = process.env.GMAIL_SMTP_APP_PASSWORD;
+  const originalVercel = process.env.VERCEL;
+  delete process.env.VERCEL;
   const delivered = [];
   let rejected = false;
   let created = 0, closed = 0;
@@ -89,7 +91,23 @@ test("route gates origin, payload, configuration, SMTP results and repeated requ
     assert.match(delivered.at(-1).message.text, /New enquiry via contact form/);
     assert.equal(created, 1, "Warm requests should reuse the transporter");
     assert.equal(closed, 0, "Do not close shared connections after each send");
+    const ipRequest = () => {
+      const value = request({ ...valid, consent: false });
+      value.headers.set("x-vercel-forwarded-for", "2001:db8::1");
+      return value;
+    };
+    process.env.VERCEL = "1";
+    for (let index = 0; index < 20; index++) assert.equal((await POST(ipRequest())).status, 400);
+    const throttled = await POST(ipRequest());
+    assert.equal(throttled.status, 429);
+    assert.equal(throttled.headers.get("Retry-After"), "900");
+    const otherIp = ipRequest();
+    otherIp.headers.set("x-vercel-forwarded-for", "192.0.2.2");
+    assert.equal((await POST(otherIp)).status, 400, "Other clients retain access");
+    delete process.env.VERCEL;
+    assert.equal((await POST(ipRequest())).status, 400, "Do not trust forwarding headers outside Vercel");
   } finally {
+    if (originalVercel === undefined) delete process.env.VERCEL; else process.env.VERCEL = originalVercel;
     if (originalUser === undefined) delete process.env.GMAIL_SMTP_USER; else process.env.GMAIL_SMTP_USER = originalUser;
     if (originalPass === undefined) delete process.env.GMAIL_SMTP_APP_PASSWORD; else process.env.GMAIL_SMTP_APP_PASSWORD = originalPass;
     delete globalThis.__enquiryTestTransport;
